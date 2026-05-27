@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.game.trade.mapper.SkinCategoryMapper">
+
+    <resultMap type="com.ruoyi.game.trade.domain.SkinCategory" id="SkinCategoryResult">
+        <id     property="categoryId"     column="category_id"      />
+        <result property="gameId"         column="game_id"          />
+        <result property="parentId"       column="parent_id"        />
+        <result property="categoryName"   column="category_name"    />
+        <result property="categoryIcon"   column="category_icon"    />
+        <result property="sortOrder"      column="sort_order"       />
+        <result property="status"         column="status"           />
+        <result property="createBy"       column="create_by"        />
+        <result property="createTime"     column="create_time"      />
+        <result property="updateBy"       column="update_by"        />
+        <result property="updateTime"     column="update_time"      />
+    </resultMap>
+
+    <sql id="selectSkinCategoryVo">
+        select c.category_id, c.game_id, c.parent_id, c.category_name,
+        c.category_icon, c.sort_order, c.status, c.create_by,
+        c.create_time, c.update_by, c.update_time
+        from skin_category c
+    </sql>
+
+    <select id="selectSkinCategoryList" parameterType="com.ruoyi.game.trade.domain.SkinCategory" resultMap="SkinCategoryResult">
+        <include refid="selectSkinCategoryVo"/>
+        where c.del_flag = '0'
+        <if test="categoryId != null and categoryId != 0">
+            AND c.category_id = #{categoryId}
+        </if>
+        <if test="gameId != null and gameId != 0">
+            AND c.game_id = #{gameId}
+        </if>
+        <if test="parentId != null and parentId != 0">
+            AND c.parent_id = #{parentId}
+        </if>
+        <if test="status != null and status != ''">
+            AND c.status = #{status}
+        </if>
+        <if test="categoryName != null and categoryName != ''">
+            AND c.category_name like concat('%', #{categoryName}, '%')
+        </if>
+        order by c.sort_order asc, c.create_time desc
+    </select>
+
+    <select id="selectSkinCategoryById" parameterType="Long" resultMap="SkinCategoryResult">
+        <include refid="selectSkinCategoryVo"/>
+        where c.category_id = #{categoryId}
+    </select>
+
+    <select id="selectCategoryTreeByGameId" parameterType="Long" resultMap="SkinCategoryResult">
+        <include refid="selectSkinCategoryVo"/>
+        where c.game_id = #{gameId} and c.del_flag = '0'
+        order by c.sort_order asc, c.create_time desc
+    </select>
+
+    <insert id="insertSkinCategory" parameterType="com.ruoyi.game.trade.domain.SkinCategory" useGeneratedKeys="true" keyProperty="categoryId">
+        insert into skin_category
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="gameId != null">game_id,</if>
+            <if test="parentId != null">parent_id,</if>
+            <if test="categoryName != null and categoryName != ''">category_name,</if>
+            <if test="categoryIcon != null and categoryIcon != ''">category_icon,</if>
+            <if test="sortOrder != null">sort_order,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="gameId != null">#{gameId},</if>
+            <if test="parentId != null">#{parentId},</if>
+            <if test="categoryName != null and categoryName != ''">#{categoryName},</if>
+            <if test="categoryIcon != null and categoryIcon != ''">#{categoryIcon},</if>
+            <if test="sortOrder != null">#{sortOrder},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate()
+        </trim>
+    </insert>
+
+    <update id="updateSkinCategory" parameterType="com.ruoyi.game.trade.domain.SkinCategory">
+        update skin_category
+        <trim prefix="set" suffixOverrides=",">
+            <if test="gameId != null">game_id = #{gameId},</if>
+            <if test="parentId != null">parent_id = #{parentId},</if>
+            <if test="categoryName != null and categoryName != ''">category_name = #{categoryName},</if>
+            <if test="categoryIcon != null and categoryIcon != ''">category_icon = #{categoryIcon},</if>
+            <if test="sortOrder != null">sort_order = #{sortOrder},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where category_id = #{categoryId}
+    </update>
+
+    <delete id="deleteSkinCategoryById" parameterType="Long">
+        delete from skin_category where category_id = #{categoryId}
+    </delete>
+
+    <delete id="deleteSkinCategoryByIds" parameterType="Long">
+        delete from skin_category where category_id in
+        <foreach item="categoryId" collection="array" open="(" separator="," close=")">
+            #{categoryId}
+        </foreach>
+    </delete>
+
+</mapper>

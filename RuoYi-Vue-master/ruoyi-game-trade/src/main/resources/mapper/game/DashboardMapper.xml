@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.game.trade.mapper.DashboardMapper">
+
+    <!-- 今日订单数 -->
+    <select id="countTodayOrders" resultType="java.lang.Long">
+        select count(1) from trade_order
+        where date(create_time) = curdate() and del_flag = '0'
+    </select>
+
+    <!-- 今日销售额 -->
+    <select id="sumTodaySalesAmount" resultType="java.math.BigDecimal">
+        select ifnull(sum(actual_amount), 0) from trade_order
+        where date(create_time) = curdate() and del_flag = '0' and order_status in ('01', '02', '03')
+    </select>
+
+    <!-- 总用户数 -->
+    <select id="countTotalUsers" resultType="java.lang.Long">
+        select count(1) from sys_user where del_flag = '0'
+    </select>
+
+    <!-- 总商品数 -->
+    <select id="countTotalProducts" resultType="java.lang.Long">
+        select count(1) from trade_product where del_flag = '0'
+    </select>
+
+    <!-- 近7日订单趋势 -->
+    <select id="selectOrderTrendLast7Days" resultType="java.util.HashMap">
+        select
+        date_format(create_time, '%Y-%m-%d') as date,
+        count(1) as orderCount,
+        ifnull(sum(actual_amount), 0) as salesAmount
+        from trade_order
+        where create_time >= date_sub(curdate(), interval 7 day) and del_flag = '0'
+        group by date_format(create_time, '%Y-%m-%d')
+        order by date asc
+    </select>
+
+    <!-- 订单状态分布 -->
+    <select id="selectOrderStatusDistribution" resultType="java.util.HashMap">
+        select
+        order_status as status,
+        count(1) as count
+        from trade_order
+        where del_flag = '0'
+        group by order_status
+    </select>
+
+    <!-- 品类交易占比 -->
+    <select id="selectCategoryDistribution" resultType="java.util.HashMap">
+        select
+        IFNULL(
+        JSON_UNQUOTE(
+        JSON_EXTRACT(
+        g.product_categories,
+        CONCAT('$[', p.category_id, ']')
+        )
+        ),
+        '未分类'
+        ) as categoryName,
+        count(p.product_id) as productCount
+        from trade_product p
+        left join game_info g on p.game_id = g.game_id
+        where p.del_flag = '0'
+        group by categoryName
+        order by productCount desc
+        limit 8
+    </select>
+
+    <!-- 热销商品 TOP 10 -->
+    <select id="selectTopProducts" resultType="java.util.HashMap">
+        select
+        p.product_name as productName,
+        ifnull(sum(op.quantity), 0) as salesCount
+        from trade_product p
+        left join order_product op on p.product_id = op.product_id
+        left join trade_order o on op.order_id = o.order_id and o.order_status in ('01', '02', '03')
+        where p.del_flag = '0'
+        group by p.product_id, p.product_name
+        order by salesCount desc
+        limit 10
+    </select>
+
+</mapper>

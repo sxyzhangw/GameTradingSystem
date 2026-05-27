@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.game.trade.mapper.CartMapper">
+
+    <resultMap type="Cart" id="CartResult">
+        <id     property="cartId"         column="cart_id"        />
+        <result property="userId"         column="user_id"        />
+        <result property="productId"      column="product_id"     />
+        <result property="quantity"       column="quantity"       />
+        <result property="checked"        column="checked"        />
+        <result property="createTime"     column="create_time"    />
+        <result property="updateTime"     column="update_time"    />
+        <result property="productName"    column="product_name"   />
+        <result property="productImage"   column="product_image"  />
+        <result property="price"          column="price"          />
+        <result property="gameId"         column="game_id"        />
+        <result property="gameName"       column="game_name"      />
+        <result property="currencyUnit"   column="currency_unit"  />
+        <result property="productStatus"  column="product_status" />
+    </resultMap>
+
+    <sql id="selectCartVo">
+        select c.cart_id, c.user_id, c.product_id, c.quantity, c.checked,
+        c.create_time, c.update_time,
+        p.product_name, p.product_images as product_image, p.price,
+        p.game_id, g.game_name, g.currency_unit, p.product_status
+        from cart c
+        left join trade_product p on c.product_id = p.product_id
+        left join game_info g on p.game_id = g.game_id
+    </sql>
+
+    <select id="selectCartList" parameterType="Cart" resultMap="CartResult">
+        <include refid="selectCartVo"/>
+        where c.user_id = #{userId}
+        order by c.create_time desc
+    </select>
+
+    <select id="selectCartListByUserId" parameterType="Long" resultMap="CartResult">
+        <include refid="selectCartVo"/>
+        where c.user_id = #{userId}
+        order by c.create_time desc
+    </select>
+
+    <select id="selectCartById" parameterType="Long" resultMap="CartResult">
+        <include refid="selectCartVo"/>
+        where c.cart_id = #{cartId}
+    </select>
+
+    <select id="selectCartByUserAndProduct" resultMap="CartResult">
+        <include refid="selectCartVo"/>
+        where c.user_id = #{userId} and c.product_id = #{productId}
+        limit 1
+    </select>
+
+    <insert id="insertCart" parameterType="Cart" useGeneratedKeys="true" keyProperty="cartId">
+        insert into cart
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="userId != null">user_id,</if>
+            <if test="productId != null">product_id,</if>
+            <if test="quantity != null">quantity,</if>
+            <if test="checked != null and checked != ''">checked,</if>
+            <if test="remark != null and remark != ''">remark,</if>
+            create_time
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="userId != null">#{userId},</if>
+            <if test="productId != null">#{productId},</if>
+            <if test="quantity != null">#{quantity},</if>
+            <if test="checked != null and checked != ''">#{checked},</if>
+            <if test="remark != null and remark != ''">#{remark},</if>
+            sysdate()
+        </trim>
+    </insert>
+
+    <update id="updateCart" parameterType="Cart">
+        update cart
+        <trim prefix="set" suffixOverrides=",">
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="productId != null">product_id = #{productId},</if>
+            <if test="quantity != null">quantity = #{quantity},</if>
+            <if test="checked != null and checked != ''">checked = #{checked},</if>
+            <if test="remark != null and remark != ''">remark = #{remark},</if>
+            update_time = sysdate()
+        </trim>
+        where cart_id = #{cartId}
+    </update>
+
+    <update id="updateCartQuantity">
+        update cart
+        set quantity = #{quantity},
+        update_time = sysdate()
+        where cart_id = #{cartId}
+    </update>
+
+    <update id="updateCartChecked">
+        update cart
+        set checked = #{checked},
+        update_time = sysdate()
+        where cart_id = #{cartId}
+    </update>
+
+    <update id="updateCartAllChecked">
+        update cart
+        set checked = #{checked},
+        update_time = sysdate()
+        where user_id = #{userId}
+    </update>
+
+    <delete id="deleteCartById" parameterType="Long">
+        delete from cart where cart_id = #{cartId}
+    </delete>
+
+    <delete id="deleteCartByIds" parameterType="Long">
+        delete from cart where cart_id in
+        <foreach item="cartId" collection="array" open="(" separator="," close=")">
+            #{cartId}
+        </foreach>
+    </delete>
+
+    <delete id="deleteCartByUserId" parameterType="Long">
+        delete from cart where user_id = #{userId}
+    </delete>
+
+    <select id="selectCartCountByUserId" parameterType="Long" resultType="int">
+        select count(*) from cart where user_id = #{userId}
+    </select>
+
+</mapper>

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.game.trade.mapper.ProductFavoriteMapper">
+
+    <resultMap type="com.ruoyi.game.trade.domain.ProductFavorite" id="ProductFavoriteResult">
+        <id     property="favoriteId"      column="favorite_id"     />
+        <result property="userId"          column="user_id"         />
+        <result property="productId"       column="product_id"      />
+        <result property="userName"        column="user_name"       />
+        <result property="productName"     column="product_name"    />
+        <result property="productImage"    column="product_image"   />
+        <result property="price"           column="price"           />
+        <result property="createTime"      column="create_time"     />
+    </resultMap>
+
+    <sql id="selectProductFavoriteVo">
+        select f.favorite_id, f.user_id, f.product_id, f.create_time,
+        u.user_name, p.product_name,
+        JSON_UNQUOTE(JSON_EXTRACT(p.product_images, '$[0]')) as product_image,
+        p.price
+        from product_favorite f
+        left join sys_user u on f.user_id = u.user_id
+        left join trade_product p on f.product_id = p.product_id
+    </sql>
+
+    <select id="selectProductFavoriteList" parameterType="com.ruoyi.game.trade.domain.ProductFavorite" resultMap="ProductFavoriteResult">
+        <include refid="selectProductFavoriteVo"/>
+        where f.del_flag = '0'
+        <if test="favoriteId != null and favoriteId != 0"> AND f.favorite_id = #{favoriteId} </if>
+        <if test="userId != null and userId != 0"> AND f.user_id = #{userId} </if>
+        <if test="productId != null and productId != 0"> AND f.product_id = #{productId} </if>
+        order by f.create_time desc
+    </select>
+
+    <select id="selectProductFavoriteById" parameterType="Long" resultMap="ProductFavoriteResult">
+        <include refid="selectProductFavoriteVo"/>
+        where f.favorite_id = #{favoriteId}
+    </select>
+
+    <select id="checkProductFavorite" resultMap="ProductFavoriteResult">
+        <include refid="selectProductFavoriteVo"/>
+        where f.user_id = #{userId} and f.product_id = #{productId} limit 1
+    </select>
+
+    <insert id="insertProductFavorite" parameterType="com.ruoyi.game.trade.domain.ProductFavorite" useGeneratedKeys="true" keyProperty="favoriteId">
+        insert into product_favorite
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="userId != null">user_id,</if>
+            <if test="productId != null">product_id,</if>
+            create_time
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="userId != null">#{userId},</if>
+            <if test="productId != null">#{productId},</if>
+            sysdate()
+        </trim>
+    </insert>
+
+    <delete id="deleteProductFavoriteById" parameterType="Long">
+        delete from product_favorite where favorite_id = #{favoriteId}
+    </delete>
+
+    <delete id="deleteProductFavoriteByIds" parameterType="Long">
+        delete from product_favorite where favorite_id in
+        <foreach item="favoriteId" collection="array" open="(" separator="," close=")">
+            #{favoriteId}
+        </foreach>
+    </delete>
+
+    <select id="countProductFavorite" resultType="int">
+        select count(1) from product_favorite where product_id = #{productId}
+    </select>
+
+</mapper>

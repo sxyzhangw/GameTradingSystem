@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.game.trade.mapper.UserWalletMapper">
+
+    <resultMap type="UserWallet" id="UserWalletResult">
+        <id     property="walletId"         column="wallet_id"        />
+        <result property="userId"           column="user_id"          />
+        <result property="balance"          column="balance"          />
+        <result property="frozenBalance"    column="frozen_balance"   />
+        <result property="totalRecharge"    column="total_recharge"   />
+        <result property="totalConsumption" column="total_consumption"/>
+        <result property="status"           column="status"           />
+        <result property="payPassword"      column="pay_password"     />
+        <result property="userName"         column="user_name"        />
+        <result property="createBy"         column="create_by"        />
+        <result property="createTime"       column="create_time"      />
+        <result property="updateBy"         column="update_by"        />
+        <result property="updateTime"       column="update_time"      />
+    </resultMap>
+
+    <sql id="selectUserWalletVo">
+        select w.wallet_id, w.user_id, w.balance, w.frozen_balance, w.total_recharge,
+        w.total_consumption, w.status, w.pay_password, w.create_by, w.create_time,
+        w.update_by, w.update_time, u.user_name
+        from user_wallet w
+        left join sys_user u on w.user_id = u.user_id
+    </sql>
+
+    <select id="selectUserWalletList" parameterType="UserWallet" resultMap="UserWalletResult">
+        <include refid="selectUserWalletVo"/>
+        where w.del_flag = '0'
+        <if test="walletId != null and walletId != 0">
+            AND w.wallet_id = #{walletId}
+        </if>
+        <if test="userId != null and userId != 0">
+            AND w.user_id = #{userId}
+        </if>
+        <if test="status != null and status != ''">
+            AND w.status = #{status}
+        </if>
+        <if test="params.beginTime != null and params.beginTime != ''">
+            AND date_format(w.create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
+        </if>
+        <if test="params.endTime != null and params.endTime != ''">
+            AND date_format(w.create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
+        </if>
+        order by w.create_time desc
+    </select>
+
+    <select id="selectUserWalletById" parameterType="Long" resultMap="UserWalletResult">
+        <include refid="selectUserWalletVo"/>
+        where w.wallet_id = #{walletId}
+    </select>
+
+    <select id="selectUserWalletByUserId" parameterType="Long" resultMap="UserWalletResult">
+        <include refid="selectUserWalletVo"/>
+        where w.user_id = #{userId} limit 1
+    </select>
+
+    <insert id="insertUserWallet" parameterType="UserWallet" useGeneratedKeys="true" keyProperty="walletId">
+        insert into user_wallet
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="userId != null">user_id,</if>
+            <if test="balance != null">balance,</if>
+            <if test="frozenBalance != null">frozen_balance,</if>
+            <if test="totalRecharge != null">total_recharge,</if>
+            <if test="totalConsumption != null">total_consumption,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="payPassword != null and payPassword != ''">pay_password,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            <if test="remark != null and remark != ''">remark,</if>
+            create_time
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="userId != null">#{userId},</if>
+            <if test="balance != null">#{balance},</if>
+            <if test="frozenBalance != null">#{frozenBalance},</if>
+            <if test="totalRecharge != null">#{totalRecharge},</if>
+            <if test="totalConsumption != null">#{totalConsumption},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="payPassword != null and payPassword != ''">#{payPassword},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            <if test="remark != null and remark != ''">#{remark},</if>
+            sysdate()
+        </trim>
+    </insert>
+
+    <update id="updateUserWallet" parameterType="UserWallet">
+        update user_wallet
+        <trim prefix="set" suffixOverrides=",">
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="balance != null">balance = #{balance},</if>
+            <if test="frozenBalance != null">frozen_balance = #{frozenBalance},</if>
+            <if test="totalRecharge != null">total_recharge = #{totalRecharge},</if>
+            <if test="totalConsumption != null">total_consumption = #{totalConsumption},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="payPassword != null">pay_password = #{payPassword},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="remark != null and remark != ''">remark = #{remark},</if>
+            update_time = sysdate()
+        </trim>
+        where wallet_id = #{walletId}
+    </update>
+
+    <delete id="deleteUserWalletById" parameterType="Long">
+        delete from user_wallet where wallet_id = #{walletId}
+    </delete>
+
+    <delete id="deleteUserWalletByIds" parameterType="Long">
+        delete from user_wallet where wallet_id in
+        <foreach item="walletId" collection="array" open="(" separator="," close=")">
+            #{walletId}
+        </foreach>
+    </delete>
+
+    <update id="updateBalance">
+        update user_wallet
+        set balance = #{balance},
+        update_time = sysdate()
+        where wallet_id = #{walletId}
+    </update>
+
+    <update id="increaseBalance">
+        update user_wallet
+        set balance = balance + #{amount},
+        total_recharge = total_recharge + #{amount},
+        update_time = sysdate()
+        where wallet_id = #{walletId}
+    </update>
+
+    <update id="decreaseBalance">
+        update user_wallet
+        set balance = balance - #{amount},
+        total_consumption = total_consumption + #{amount},
+        update_time = sysdate()
+        where wallet_id = #{walletId}
+    </update>
+
+</mapper>

@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.game.trade.mapper.TradeOrderMapper">
+
+    <resultMap type="TradeOrder" id="TradeOrderResult">
+        <id     property="orderId"         column="order_id"        />
+        <result property="orderNo"         column="order_no"        />
+        <result property="buyerId"         column="buyer_id"        />
+        <result property="sellerId"        column="seller_id"       />
+        <result property="gameId"          column="game_id"         />
+        <result property="totalAmount"     column="total_amount"    />
+        <result property="serviceFee"      column="service_fee"     />
+        <result property="actualAmount"    column="actual_amount"   />
+        <result property="orderStatus"     column="order_status"    />
+        <result property="paymentMethod"   column="payment_method"  />
+        <result property="paymentTime"     column="payment_time"    />
+        <result property="deliveryTime"    column="delivery_time"   />
+        <result property="receiveTime"     column="receive_time"    />
+        <result property="completeTime"    column="complete_time"   />
+        <result property="cancelTime"      column="cancel_time"     />
+        <result property="closeReason"     column="close_reason"    />
+        <result property="buyerMessage"    column="buyer_message"   />
+        <result property="sellerMessage"   column="seller_message"  />
+        <result property="buyerNickname"   column="buyer_nickname"  />
+        <result property="sellerNickname"  column="seller_nickname" />
+        <result property="gameName"        column="game_name"       />
+        <result property="createBy"        column="create_by"       />
+        <result property="createTime"      column="create_time"     />
+        <result property="updateBy"        column="update_by"       />
+        <result property="updateTime"      column="update_time"     />
+        <collection property="orderProducts" ofType="OrderProduct" resultMap="OrderProductResult" />
+    </resultMap>
+
+    <resultMap type="OrderProduct" id="OrderProductResult">
+        <id     property="itemId"            column="id"                />
+        <result property="orderId"           column="order_id"          />
+        <result property="productId"         column="product_id"        />
+        <result property="productName"       column="product_name"      />
+        <result property="productImage"      column="product_image"     />
+        <result property="price"             column="price"             />
+        <result property="quantity"          column="quantity"          />
+        <result property="subtotal"          column="subtotal"          />
+    </resultMap>
+
+
+
+    <!-- @sqlId: selectTradeOrderVo -->
+    <sql id="selectTradeOrderVo">
+        select
+        o.order_id, o.order_no, o.buyer_id, o.seller_id, o.game_id,
+        o.total_amount, o.service_fee, o.actual_amount, o.order_status,
+        o.payment_method, o.payment_time, o.delivery_time, o.receive_time,
+        o.complete_time, o.cancel_time, o.close_reason, o.buyer_message,
+        o.seller_message, o.create_by, o.create_time, o.update_by,
+        o.update_time,
+        buyer.nick_name as buyer_nickname,
+        seller.nick_name as seller_nickname,
+        g.game_name,
+        op.id as item_id, op.order_id, op.product_id,
+        op.product_name, op.product_image, op.price, op.quantity,
+        op.subtotal
+        from trade_order o
+        left join sys_user buyer on o.buyer_id = buyer.user_id
+        left join sys_user seller on o.seller_id = seller.user_id
+        left join game_info g on o.game_id = g.game_id
+        left join order_product op on o.order_id = op.order_id
+    </sql>
+
+    <select id="selectTradeOrderList" parameterType="TradeOrder" resultMap="TradeOrderResult">
+        <include refid="selectTradeOrderVo"/>
+        where o.del_flag = '0'
+        <if test="orderId != null and orderId != 0">
+            AND o.order_id = #{orderId}
+        </if>
+        <if test="orderNo != null and orderNo != ''">
+            AND o.order_no = #{orderNo}
+        </if>
+        <if test="buyerId != null and buyerId != 0">
+            AND o.buyer_id = #{buyerId}
+        </if>
+        <if test="sellerId != null and sellerId != 0">
+            AND o.seller_id = #{sellerId}
+        </if>
+        <if test="gameId != null and gameId != 0">
+            AND o.game_id = #{gameId}
+        </if>
+        <if test="orderStatus != null and orderStatus != ''">
+            AND o.order_status = #{orderStatus}
+        </if>
+        <if test="paymentMethod != null and paymentMethod != ''">
+            AND o.payment_method = #{paymentMethod}
+        </if>
+        <if test="params.beginTime != null and params.beginTime != ''">
+            AND date_format(o.create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
+        </if>
+        <if test="params.endTime != null and params.endTime != ''">
+            AND date_format(o.create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
+        </if>
+        order by o.create_time desc
+    </select>
+
+    <select id="selectTradeOrderById" parameterType="Long" resultMap="TradeOrderResult">
+        <include refid="selectTradeOrderVo"/>
+        where o.order_id = #{orderId}
+    </select>
+
+    <select id="selectTradeOrderByOrderNo" parameterType="String" resultMap="TradeOrderResult">
+        <include refid="selectTradeOrderVo"/>
+        where o.order_no = #{orderNo} limit 1
+    </select>
+
+    <insert id="insertTradeOrder" parameterType="TradeOrder" useGeneratedKeys="true" keyProperty="orderId">
+        insert into trade_order
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="orderNo != null and orderNo != ''">order_no,</if>
+            <if test="buyerId != null">buyer_id,</if>
+            <if test="sellerId != null">seller_id,</if>
+            <if test="gameId != null">game_id,</if>
+            <if test="totalAmount != null">total_amount,</if>
+            <if test="serviceFee != null">service_fee,</if>
+            <if test="actualAmount != null">actual_amount,</if>
+            <if test="orderStatus != null and orderStatus != ''">order_status,</if>
+            <if test="paymentMethod != null and paymentMethod != ''">payment_method,</if>
+            <if test="buyerMessage != null and buyerMessage != ''">buyer_message,</if>
+            <if test="sellerMessage != null and sellerMessage != ''">seller_message,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="orderNo != null and orderNo != ''">#{orderNo},</if>
+            <if test="buyerId != null">#{buyerId},</if>
+            <if test="sellerId != null">#{sellerId},</if>
+            <if test="gameId != null">#{gameId},</if>
+            <if test="totalAmount != null">#{totalAmount},</if>
+            <if test="serviceFee != null">#{serviceFee},</if>
+            <if test="actualAmount != null">#{actualAmount},</if>
+            <if test="orderStatus != null and orderStatus != ''">#{orderStatus},</if>
+            <if test="paymentMethod != null and paymentMethod != ''">#{paymentMethod},</if>
+            <if test="buyerMessage != null and buyerMessage != ''">#{buyerMessage},</if>
+            <if test="sellerMessage != null and sellerMessage != ''">#{sellerMessage},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate()
+        </trim>
+    </insert>
+
+    <update id="updateTradeOrder" parameterType="TradeOrder">
+        update trade_order
+        <trim prefix="set" suffixOverrides=",">
+            <if test="buyerId != null">buyer_id = #{buyerId},</if>
+            <if test="sellerId != null">seller_id = #{sellerId},</if>
+            <if test="gameId != null">game_id = #{gameId},</if>
+            <if test="totalAmount != null">total_amount = #{totalAmount},</if>
+            <if test="serviceFee != null">service_fee = #{serviceFee},</if>
+            <if test="actualAmount != null">actual_amount = #{actualAmount},</if>
+            <if test="orderStatus != null and orderStatus != ''">order_status = #{orderStatus},</if>
+            <if test="paymentMethod != null and paymentMethod != ''">payment_method = #{paymentMethod},</if>
+            <if test="paymentTime != null">payment_time = #{paymentTime},</if>
+            <if test="deliveryTime != null">delivery_time = #{deliveryTime},</if>
+            <if test="receiveTime != null">receive_time = #{receiveTime},</if>
+            <if test="completeTime != null">complete_time = #{completeTime},</if>
+            <if test="cancelTime != null">cancel_time = #{cancelTime},</if>
+            <if test="closeReason != null and closeReason != ''">close_reason = #{closeReason},</if>
+            <if test="buyerMessage != null and buyerMessage != ''">buyer_message = #{buyerMessage},</if>
+            <if test="sellerMessage != null and sellerMessage != ''">seller_message = #{sellerMessage},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where order_id = #{orderId}
+    </update>
+
+    <update id="updateOrderStatus">
+        update trade_order
+        set order_status = #{orderStatus},
+        update_time = sysdate()
+        where order_id = #{orderId}
+    </update>
+
+    <delete id="deleteTradeOrderById" parameterType="Long">
+        delete from trade_order where order_id = #{orderId}
+    </delete>
+
+    <delete id="deleteTradeOrderByIds" parameterType="Long">
+        delete from trade_order where order_id in
+        <foreach item="orderId" collection="array" open="(" separator="," close=")">
+            #{orderId}
+        </foreach>
+    </delete>
+
+</mapper>

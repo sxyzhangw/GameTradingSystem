@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.game.trade.mapper.RechargeRecordMapper">
+
+    <resultMap type="com.ruoyi.game.trade.domain.RechargeRecord" id="RechargeRecordResult">
+        <id     property="rechargeId"       column="recharge_id"      />
+        <result property="userId"           column="user_id"          />
+        <result property="orderNo"          column="order_no"         />
+        <result property="amount"           column="amount"           />
+        <result property="triangleCoins"    column="triangle_coins"   />
+        <result property="exchangeRate"     column="exchange_rate"    />
+        <result property="paymentMethod"    column="payment_method"   />
+        <result property="paymentStatus"    column="payment_status"   />
+        <result property="paymentTime"      column="payment_time"     />
+        <result property="callbackData"     column="callback_data"    />
+        <result property="userName"         column="user_name"        />
+        <result property="createBy"         column="create_by"        />
+        <result property="createTime"       column="create_time"      />
+        <result property="updateBy"         column="update_by"        />
+        <result property="updateTime"       column="update_time"      />
+    </resultMap>
+
+    <sql id="selectRechargeRecordVo">
+        select r.recharge_id, r.user_id, r.order_no, r.amount, r.triangle_coins,
+        r.exchange_rate, r.payment_method, r.payment_status, r.payment_time,
+        r.callback_data, r.create_by, r.create_time, r.update_by, r.update_time,
+        u.user_name
+        from recharge_record r
+        left join sys_user u on r.user_id = u.user_id
+    </sql>
+
+    <select id="selectRechargeRecordList" parameterType="com.ruoyi.game.trade.domain.RechargeRecord" resultMap="RechargeRecordResult">
+        <include refid="selectRechargeRecordVo"/>
+        where r.del_flag = '0'
+        <if test="rechargeId != null and rechargeId != 0">
+            AND r.recharge_id = #{rechargeId}
+        </if>
+        <if test="userId != null and userId != 0">
+            AND r.user_id = #{userId}
+        </if>
+        <if test="orderNo != null and orderNo != ''">
+            AND r.order_no = #{orderNo}
+        </if>
+        <if test="paymentStatus != null and paymentStatus != ''">
+            AND r.payment_status = #{paymentStatus}
+        </if>
+        <if test="paymentMethod != null and paymentMethod != ''">
+            AND r.payment_method = #{paymentMethod}
+        </if>
+        <if test="params.beginTime != null and params.beginTime != ''">
+            AND date_format(r.create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
+        </if>
+        <if test="params.endTime != null and params.endTime != ''">
+            AND date_format(r.create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
+        </if>
+        order by r.create_time desc
+    </select>
+
+    <select id="selectRechargeRecordById" parameterType="Long" resultMap="RechargeRecordResult">
+        <include refid="selectRechargeRecordVo"/>
+        where r.recharge_id = #{rechargeId}
+    </select>
+
+    <select id="selectRechargeRecordByOrderNo" parameterType="String" resultMap="RechargeRecordResult">
+        <include refid="selectRechargeRecordVo"/>
+        where r.order_no = #{orderNo} limit 1
+    </select>
+
+    <insert id="insertRechargeRecord" parameterType="com.ruoyi.game.trade.domain.RechargeRecord" useGeneratedKeys="true" keyProperty="rechargeId">
+        insert into recharge_record
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="userId != null">user_id,</if>
+            <if test="orderNo != null and orderNo != ''">order_no,</if>
+            <if test="amount != null">amount,</if>
+            <if test="triangleCoins != null">triangle_coins,</if>
+            <if test="exchangeRate != null">exchange_rate,</if>
+            <if test="paymentMethod != null and paymentMethod != ''">payment_method,</if>
+            <if test="paymentStatus != null and paymentStatus != ''">payment_status,</if>
+            <if test="paymentTime != null">payment_time,</if>
+            <if test="callbackData != null and callbackData != ''">callback_data,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="userId != null">#{userId},</if>
+            <if test="orderNo != null and orderNo != ''">#{orderNo},</if>
+            <if test="amount != null">#{amount},</if>
+            <if test="triangleCoins != null">#{triangleCoins},</if>
+            <if test="exchangeRate != null">#{exchangeRate},</if>
+            <if test="paymentMethod != null and paymentMethod != ''">#{paymentMethod},</if>
+            <if test="paymentStatus != null and paymentStatus != ''">#{paymentStatus},</if>
+            <if test="paymentTime != null">#{paymentTime},</if>
+            <if test="callbackData != null and callbackData != ''">#{callbackData},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate()
+        </trim>
+    </insert>
+
+    <update id="updateRechargeRecord" parameterType="com.ruoyi.game.trade.domain.RechargeRecord">
+        update recharge_record
+        <trim prefix="set" suffixOverrides=",">
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="orderNo != null and orderNo != ''">order_no = #{orderNo},</if>
+            <if test="amount != null">amount = #{amount},</if>
+            <if test="triangleCoins != null">triangle_coins = #{triangleCoins},</if>
+            <if test="exchangeRate != null">exchange_rate = #{exchangeRate},</if>
+            <if test="paymentMethod != null and paymentMethod != ''">payment_method = #{paymentMethod},</if>
+            <if test="paymentStatus != null and paymentStatus != ''">payment_status = #{paymentStatus},</if>
+            <if test="paymentTime != null">payment_time = #{paymentTime},</if>
+            <if test="callbackData != null and callbackData != ''">callback_data = #{callbackData},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where recharge_id = #{rechargeId}
+    </update>
+
+    <delete id="deleteRechargeRecordById" parameterType="Long">
+        delete from recharge_record where recharge_id = #{rechargeId}
+    </delete>
+
+    <delete id="deleteRechargeRecordByIds" parameterType="Long">
+        delete from recharge_record where recharge_id in
+        <foreach item="rechargeId" collection="array" open="(" separator="," close=")">
+            #{rechargeId}
+        </foreach>
+    </delete>
+
+    <select id="selectTotalRechargeByUserId" resultType="java.math.BigDecimal">
+        select ifnull(sum(amount), 0) from recharge_record
+        where user_id = #{userId} and payment_status = '1'
+    </select>
+
+</mapper>

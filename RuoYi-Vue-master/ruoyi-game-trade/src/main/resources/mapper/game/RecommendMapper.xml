@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.game.trade.mapper.RecommendMapper">
+
+    <resultMap type="com.ruoyi.game.trade.domain.TradeProduct" id="TradeProductResult">
+        <id     property="productId"          column="product_id"           />
+        <result property="productName"        column="product_name"         />
+        <result property="gameId"             column="game_id"              />
+        <result property="categoryId"         column="category_id"          />
+        <result property="rarityId"           column="rarity_id"            />
+        <result property="price"              column="price"                />
+        <result property="stockQuantity"      column="stock_quantity"       />
+        <result property="salesCount"         column="sales_count"          />
+        <result property="viewCount"          column="view_count"           />
+        <result property="favoriteCount"      column="favorite_count"       />
+        <result property="productImages"      column="product_images"       />
+        <result property="productDescription" column="product_description"  />
+        <result property="deliveryType"       column="delivery_type"        />
+        <result property="productStatus"      column="product_status"       />
+        <result property="auditStatus"        column="audit_status"         />
+        <result property="sellerId"           column="seller_id"            />
+        <result property="sellerNickname"     column="seller_nickname"      />
+        <result property="createTime"         column="create_time"          />
+    </resultMap>
+
+    <!-- 查询热门商品（按销量排序） -->
+    <select id="selectHotProducts" parameterType="int" resultMap="TradeProductResult">
+        select
+        p.product_id, p.product_name, p.game_id, p.category_id, p.rarity_id,
+        p.price, p.stock_quantity, p.sales_count, p.view_count, p.favorite_count,
+        p.product_images, p.product_description, p.delivery_type,
+        p.product_status, p.audit_status, p.seller_id,
+        u.nick_name as seller_nickname, p.create_time
+        from trade_product p
+        left join sys_user u on p.seller_id = u.user_id
+        where p.del_flag = '0'
+        and p.product_status = '0'
+        and p.audit_status = '1'
+        order by p.sales_count desc, p.view_count desc
+        limit #{limit}
+    </select>
+
+    <!-- 查询用户行为商品（浏览、收藏、购买） -->
+    <select id="selectUserBehaviorProducts" parameterType="Long" resultType="Long">
+        select distinct product_id
+        from (
+        <!-- 收藏的商品 -->
+        select product_id from product_favorite where user_id = #{userId} and del_flag = '0'
+        union
+        <!-- 购买过的商品 -->
+        select op.product_id
+        from order_product op
+        inner join trade_order o on op.order_id = o.order_id
+        where o.buyer_id = #{userId}
+        and o.order_status in ('01', '02', '03')
+        and o.del_flag = '0'
+        <!-- 浏览记录表暂未实现，已注释 -->
+        ) as behavior_products
+    </select>
+
+    <!-- 查询用户偏好（游戏和分类） -->
+    <select id="selectUserPreferences" parameterType="Long" resultType="java.util.HashMap">
+        select
+        CAST(game_id AS UNSIGNED) as gameId,
+        CASE WHEN category_id IS NULL THEN NULL ELSE CAST(category_id AS UNSIGNED) END as categoryId,
+        count(*) as score
+        from (
+        <!-- 从收藏记录统计 -->
+        select p.game_id, p.category_id
+        from product_favorite f
+        inner join trade_product p on f.product_id = p.product_id
+        where f.user_id = #{userId} and f.del_flag = '0' and p.del_flag = '0'
+        union all
+        <!-- 从购买记录统计 -->
+        select p.game_id, p.category_id
+        from order_product op
+        inner join trade_order o on op.order_id = o.order_id
+        inner join trade_product p on op.product_id = p.product_id
+        where o.buyer_id = #{userId}
+        and o.order_status in ('01', '02', '03')
+        and o.del_flag = '0'
+        and p.del_flag = '0'
+        ) as user_interactions
+        group by game_id, category_id
+        order by score desc
+        limit 10
+    </select>
+
+    <!-- 根据游戏和分类查询商品 -->
+    <select id="selectProductsByGameAndCategory" resultMap="TradeProductResult">
+        select
+        p.product_id, p.product_name, p.game_id, p.category_id, p.rarity_id,
+        p.price, p.stock_quantity, p.sales_count, p.view_count, p.favorite_count,
+        p.product_images, p.product_description, p.delivery_type,
+        p.product_status, p.audit_status, p.seller_id,
+        u.nick_name as seller_nickname, p.create_time
+        from trade_product p
+        left join sys_user u on p.seller_id = u.user_id
+        where p.del_flag = '0'
+        and p.product_status = '0'
+        and p.audit_status = '1'
+        and p.game_id = #{gameId}
+        <if test="categoryId != null">
+            and p.category_id = #{categoryId}
+        </if>
+        order by p.sales_count desc, p.create_time desc
+        limit #{limit}
+    </select>
+
+    <!-- 查询用户最近浏览的游戏 -->
+    <!-- 注意：product_view_record 表暂未实现，此查询暂时返回空结果 -->
+    <select id="selectUserRecentGames" resultType="java.util.HashMap">
+        SELECT 0 as gameId, 0 as viewCount LIMIT 0
+    </select>
+
+    <!-- 根据游戏查询商品 -->
+    <select id="selectProductsByGame" resultMap="TradeProductResult">
+        select
+        p.product_id, p.product_name, p.game_id, p.category_id, p.rarity_id,
+        p.price, p.stock_quantity, p.sales_count, p.view_count, p.favorite_count,
+        p.product_images, p.product_description, p.delivery_type,
+        p.product_status, p.audit_status, p.seller_id,
+        u.nick_name as seller_nickname, p.create_time
+        from trade_product p
+        left join sys_user u on p.seller_id = u.user_id
+        where p.del_flag = '0'
+        and p.product_status = '0'
+        and p.audit_status = '1'
+        and p.game_id = #{gameId}
+        order by p.sales_count desc, p.create_time desc
+        limit #{limit}
+    </select>
+
+    <!-- 根据ID查询商品 -->
+    <select id="selectProductById" parameterType="Long" resultMap="TradeProductResult">
+        select
+        p.product_id, p.product_name, p.game_id, p.category_id, p.rarity_id,
+        p.price, p.stock_quantity, p.sales_count, p.view_count, p.favorite_count,
+        p.product_images, p.product_description, p.delivery_type,
+        p.product_status, p.audit_status, p.seller_id,
+        u.nick_name as seller_nickname, p.create_time
+        from trade_product p
+        left join sys_user u on p.seller_id = u.user_id
+        where p.product_id = #{productId}
+    </select>
+
+    <!-- 根据游戏和品质查询商品 -->
+    <select id="selectProductsByGameAndRarity" resultMap="TradeProductResult">
+        select
+        p.product_id, p.product_name, p.game_id, p.category_id, p.rarity_id,
+        p.price, p.stock_quantity, p.sales_count, p.view_count, p.favorite_count,
+        p.product_images, p.product_description, p.delivery_type,
+        p.product_status, p.audit_status, p.seller_id,
+        u.nick_name as seller_nickname, p.create_time
+        from trade_product p
+        left join sys_user u on p.seller_id = u.user_id
+        where p.del_flag = '0'
+        and p.product_status = '0'
+        and p.audit_status = '1'
+        and p.game_id = #{gameId}
+        and p.rarity_id = #{rarityId}
+        order by p.sales_count desc, p.create_time desc
+        limit #{limit}
+    </select>
+
+    <!-- 查询同游戏的热销商品 -->
+    <select id="selectHotProductsByGame" resultMap="TradeProductResult">
+        select
+        p.product_id, p.product_name, p.game_id, p.category_id, p.rarity_id,
+        p.price, p.stock_quantity, p.sales_count, p.view_count, p.favorite_count,
+        p.product_images, p.product_description, p.delivery_type,
+        p.product_status, p.audit_status, p.seller_id,
+        u.nick_name as seller_nickname, p.create_time
+        from trade_product p
+        left join sys_user u on p.seller_id = u.user_id
+        where p.del_flag = '0'
+        and p.product_status = '0'
+        and p.audit_status = '1'
+        and p.game_id = #{gameId}
+        <if test="excludeProductId != null">
+            and p.product_id != #{excludeProductId}
+        </if>
+        order by p.sales_count desc, p.view_count desc
+        limit #{limit}
+    </select>
+
+</mapper>

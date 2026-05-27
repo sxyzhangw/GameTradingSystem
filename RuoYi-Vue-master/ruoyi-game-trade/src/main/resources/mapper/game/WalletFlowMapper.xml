@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.game.trade.mapper.WalletFlowMapper">
+
+    <resultMap type="com.ruoyi.game.trade.domain.WalletFlow" id="WalletFlowResult">
+        <id     property="flowId"           column="flow_id"          />
+        <result property="walletId"         column="wallet_id"        />
+        <result property="userId"           column="user_id"          />
+        <result property="flowType"         column="flow_type"        />
+        <result property="amount"           column="amount"           />
+        <result property="balanceBefore"    column="balance_before"   />
+        <result property="balanceAfter"     column="balance_after"    />
+        <result property="relatedOrder"     column="related_order"    />
+        <result property="flowDescription"  column="flow_description" />
+        <result property="createBy"         column="create_by"        />
+        <result property="createTime"       column="create_time"      />
+        <result property="updateBy"         column="update_by"        />
+        <result property="updateTime"       column="update_time"      />
+    </resultMap>
+
+    <sql id="selectWalletFlowVo">
+        select f.flow_id, f.wallet_id, f.user_id, f.flow_type, f.amount,
+        f.balance_before, f.balance_after, f.related_order,
+        f.flow_description, f.create_by, f.create_time,
+        f.update_by, f.update_time
+        from wallet_flow f
+    </sql>
+
+    <select id="selectWalletFlowList" parameterType="com.ruoyi.game.trade.domain.WalletFlow" resultMap="WalletFlowResult">
+        <include refid="selectWalletFlowVo"/>
+        where f.del_flag = '0'
+        <if test="flowId != null and flowId != 0">
+            AND f.flow_id = #{flowId}
+        </if>
+        <if test="walletId != null and walletId != 0">
+            AND f.wallet_id = #{walletId}
+        </if>
+        <if test="userId != null and userId != 0">
+            AND f.user_id = #{userId}
+        </if>
+        <if test="flowType != null and flowType != ''">
+            AND f.flow_type = #{flowType}
+        </if>
+        <if test="relatedOrder != null and relatedOrder != ''">
+            AND f.related_order = #{relatedOrder}
+        </if>
+        <if test="params.beginTime != null and params.beginTime != ''">
+            AND date_format(f.create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
+        </if>
+        <if test="params.endTime != null and params.endTime != ''">
+            AND date_format(f.create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
+        </if>
+        order by f.create_time desc
+    </select>
+
+    <select id="selectWalletFlowById" parameterType="Long" resultMap="WalletFlowResult">
+        <include refid="selectWalletFlowVo"/>
+        where f.flow_id = #{flowId}
+    </select>
+
+    <insert id="insertWalletFlow" parameterType="com.ruoyi.game.trade.domain.WalletFlow" useGeneratedKeys="true" keyProperty="flowId">
+        insert into wallet_flow
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="walletId != null">wallet_id,</if>
+            <if test="userId != null">user_id,</if>
+            <if test="flowType != null and flowType != ''">flow_type,</if>
+            <if test="amount != null">amount,</if>
+            <if test="balanceBefore != null">balance_before,</if>
+            <if test="balanceAfter != null">balance_after,</if>
+            <if test="relatedOrder != null and relatedOrder != ''">related_order,</if>
+            <if test="flowDescription != null and flowDescription != ''">flow_description,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="walletId != null">#{walletId},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="flowType != null and flowType != ''">#{flowType},</if>
+            <if test="amount != null">#{amount},</if>
+            <if test="balanceBefore != null">#{balanceBefore},</if>
+            <if test="balanceAfter != null">#{balanceAfter},</if>
+            <if test="relatedOrder != null and relatedOrder != ''">#{relatedOrder},</if>
+            <if test="flowDescription != null and flowDescription != ''">#{flowDescription},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate()
+        </trim>
+    </insert>
+
+    <insert id="batchInsertWalletFlow">
+        insert into wallet_flow (
+        wallet_id, user_id, flow_type, amount, balance_before, balance_after,
+        related_order, flow_description, create_by, create_time
+        ) values
+        <foreach item="item" collection="list" separator=",">
+            (
+            #{item.walletId},
+            #{item.userId},
+            #{item.flowType},
+            #{item.amount},
+            #{item.balanceBefore},
+            #{item.balanceAfter},
+            #{item.relatedOrder},
+            #{item.flowDescription},
+            #{item.createBy},
+            sysdate()
+            )
+        </foreach>
+    </insert>
+
+    <delete id="deleteWalletFlowById" parameterType="Long">
+        delete from wallet_flow where flow_id = #{flowId}
+    </delete>
+
+    <delete id="deleteWalletFlowByIds" parameterType="Long">
+        delete from wallet_flow where flow_id in
+        <foreach item="flowId" collection="array" open="(" separator="," close=")">
+            #{flowId}
+        </foreach>
+    </delete>
+
+    <select id="countWalletFlowByUserId" resultType="int">
+        select count(1) from wallet_flow where user_id = #{userId}
+    </select>
+
+</mapper>

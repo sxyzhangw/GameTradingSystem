@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.game.trade.mapper.TradeProductMapper">
+
+    <resultMap type="TradeProduct" id="TradeProductResult">
+        <id     property="productId"          column="product_id"         />
+        <result property="sellerId"           column="seller_id"          />
+        <result property="gameId"             column="game_id"            />
+        <result property="categoryId"         column="category_id"        />
+        <result property="rarityId"           column="rarity_id"          />
+        <result property="productName"        column="product_name"       />
+        <result property="productDescription" column="product_description"/>
+        <result property="productImages"      column="product_images"     />
+        <result property="price"              column="price"              />
+        <result property="marketPrice"        column="market_price"       />
+        <result property="stockQuantity"      column="stock_quantity"     />
+        <result property="salesCount"         column="sales_count"        />
+        <result property="viewCount"          column="view_count"         />
+        <result property="favoriteCount"      column="favorite_count"     />
+        <result property="deliveryType"       column="delivery_type"      />
+        <result property="productStatus"      column="product_status"     />
+        <result property="auditStatus"        column="audit_status"       />
+        <result property="isRecommend"        column="is_recommend"       />
+        <result property="isHot"              column="is_hot"             />
+        <result property="sellerNickname"     column="seller_nickname"    />
+        <result property="gameName"           column="game_name"          />
+        <result property="categoryName"       column="category_name"      />
+        <result property="rarityName"         column="rarity_name"        />
+        <result property="createBy"           column="create_by"          />
+        <result property="createTime"         column="create_time"        />
+        <result property="updateBy"           column="update_by"          />
+        <result property="updateTime"         column="update_time"        />
+    </resultMap>
+
+
+    <sql id="selectTradeProductVo">
+        select p.product_id, p.seller_id, p.game_id, p.category_id, p.rarity_id,
+        p.product_name, p.product_description, p.product_images, p.price, p.market_price,
+        p.stock_quantity, p.sales_count, p.view_count, p.favorite_count, p.delivery_type,
+        p.product_status, p.audit_status, p.is_recommend, p.is_hot,
+        p.create_by, p.create_time, p.update_by, p.update_time,
+        seller.nick_name as seller_nickname,
+        g.game_name,
+        sc.category_name,
+        sr.rarity_name
+        from trade_product p
+        left join sys_user seller on p.seller_id = seller.user_id
+        left join game_info g on p.game_id = g.game_id
+        left join skin_category sc on p.category_id = sc.category_id
+        left join skin_rarity sr on p.rarity_id = sr.rarity_id
+    </sql>
+
+
+    <select id="selectTradeProductList" parameterType="TradeProduct" resultMap="TradeProductResult">
+        <include refid="selectTradeProductVo"/>
+        where p.del_flag = '0' and g.status = '0'
+        <if test="productId != null and productId != 0">
+            AND p.product_id = #{productId}
+        </if>
+        <if test="sellerId != null and sellerId != 0">
+            AND p.seller_id = #{sellerId}
+        </if>
+        <if test="gameId != null and gameId != 0">
+            AND p.game_id = #{gameId}
+        </if>
+        <if test="categoryId != null and categoryId != 0">
+            AND p.category_id = #{categoryId}
+        </if>
+        <if test="rarityId != null and rarityId != 0">
+            AND p.rarity_id = #{rarityId}
+        </if>
+        <if test="productName != null and productName != ''">
+            AND p.product_name like concat('%', #{productName}, '%')
+        </if>
+        <if test="productStatus != null and productStatus != ''">
+            AND p.product_status = #{productStatus}
+        </if>
+        <if test="auditStatus != null and auditStatus != ''">
+            AND p.audit_status = #{auditStatus}
+        </if>
+        <if test="isRecommend != null and isRecommend != ''">
+            AND p.is_recommend = #{isRecommend}
+        </if>
+        <if test="isHot != null and isHot != ''">
+            AND p.is_hot = #{isHot}
+        </if>
+        <if test="params.beginTime != null and params.beginTime != ''">
+            AND date_format(p.create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
+        </if>
+        <if test="params.endTime != null and params.endTime != ''">
+            AND date_format(p.create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
+        </if>
+        <choose>
+            <when test="params.sortBy != null and params.sortBy == 'price-asc'">
+                order by p.price asc
+            </when>
+            <when test="params.sortBy != null and params.sortBy == 'price-desc'">
+                order by p.price desc
+            </when>
+            <when test="params.sortBy != null and params.sortBy == 'sales'">
+                order by p.sales_count desc
+            </when>
+            <otherwise>
+                order by p.create_time desc
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="selectTradeProductById" parameterType="Long" resultMap="TradeProductResult">
+        <include refid="selectTradeProductVo"/>
+        where p.product_id = #{productId} and g.status = '0'
+    </select>
+
+    <insert id="insertTradeProduct" parameterType="TradeProduct" useGeneratedKeys="true" keyProperty="productId">
+        insert into trade_product
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="sellerId != null">seller_id,</if>
+            <if test="gameId != null">game_id,</if>
+            <if test="categoryId != null">category_id,</if>
+            <if test="rarityId != null">rarity_id,</if>
+            <if test="productName != null and productName != ''">product_name,</if>
+            <if test="productDescription != null and productDescription != ''">product_description,</if>
+            <if test="productImages != null and productImages != ''">product_images,</if>
+            <if test="price != null">price,</if>
+            <if test="marketPrice != null">market_price,</if>
+            <if test="stockQuantity != null">stock_quantity,</if>
+            <if test="salesCount != null">sales_count,</if>
+            <if test="viewCount != null">view_count,</if>
+            <if test="favoriteCount != null">favorite_count,</if>
+            <if test="deliveryType != null and deliveryType != ''">delivery_type,</if>
+            <if test="productStatus != null and productStatus != ''">product_status,</if>
+            <if test="auditStatus != null and auditStatus != ''">audit_status,</if>
+            <if test="isRecommend != null and isRecommend != ''">is_recommend,</if>
+            <if test="isHot != null and isHot != ''">is_hot,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="sellerId != null">#{sellerId},</if>
+            <if test="gameId != null">#{gameId},</if>
+            <if test="categoryId != null">#{categoryId},</if>
+            <if test="rarityId != null">#{rarityId},</if>
+            <if test="productName != null and productName != ''">#{productName},</if>
+            <if test="productDescription != null and productDescription != ''">#{productDescription},</if>
+            <if test="productImages != null and productImages != ''">#{productImages},</if>
+            <if test="price != null">#{price},</if>
+            <if test="marketPrice != null">#{marketPrice},</if>
+            <if test="stockQuantity != null">#{stockQuantity},</if>
+            <if test="salesCount != null">#{salesCount},</if>
+            <if test="viewCount != null">#{viewCount},</if>
+            <if test="favoriteCount != null">#{favoriteCount},</if>
+            <if test="deliveryType != null and deliveryType != ''">#{deliveryType},</if>
+            <if test="productStatus != null and productStatus != ''">#{productStatus},</if>
+            <if test="auditStatus != null and auditStatus != ''">#{auditStatus},</if>
+            <if test="isRecommend != null and isRecommend != ''">#{isRecommend},</if>
+            <if test="isHot != null and isHot != ''">#{isHot},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate()
+        </trim>
+    </insert>
+
+
+    <update id="updateTradeProduct" parameterType="TradeProduct">
+        update trade_product
+        <trim prefix="set" suffixOverrides=",">
+            <if test="sellerId != null">seller_id = #{sellerId},</if>
+            <if test="gameId != null">game_id = #{gameId},</if>
+            <if test="categoryId != null">category_id = #{categoryId},</if>
+            <if test="rarityId != null">rarity_id = #{rarityId},</if>
+            <if test="productName != null and productName != ''">product_name = #{productName},</if>
+            <if test="productDescription != null and productDescription != ''">product_description = #{productDescription},</if>
+            <if test="productImages != null and productImages != ''">product_images = #{productImages},</if>
+            <if test="price != null">price = #{price},</if>
+            <if test="marketPrice != null">market_price = #{marketPrice},</if>
+            <if test="stockQuantity != null">stock_quantity = #{stockQuantity},</if>
+            <if test="salesCount != null">sales_count = #{salesCount},</if>
+            <if test="viewCount != null">view_count = #{viewCount},</if>
+            <if test="favoriteCount != null">favorite_count = #{favoriteCount},</if>
+            <if test="deliveryType != null and deliveryType != ''">delivery_type = #{deliveryType},</if>
+            <if test="productStatus != null and productStatus != ''">product_status = #{productStatus},</if>
+            <if test="auditStatus != null and auditStatus != ''">audit_status = #{auditStatus},</if>
+            <if test="isRecommend != null and isRecommend != ''">is_recommend = #{isRecommend},</if>
+            <if test="isHot != null and isHot != ''">is_hot = #{isHot},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where product_id = #{productId}
+    </update>
+
+
+    <delete id="deleteTradeProductById" parameterType="Long">
+        delete from trade_product where product_id = #{productId}
+    </delete>
+
+    <delete id="deleteTradeProductByIds" parameterType="Long">
+        delete from trade_product where product_id in
+        <foreach item="productId" collection="array" open="(" separator="," close=")">
+            #{productId}
+        </foreach>
+    </delete>
+
+    <update id="updateSalesCount">
+        update trade_product
+        set sales_count = sales_count + #{salesCount}
+        where product_id = #{productId}
+    </update>
+
+    <update id="updateViewCount">
+        update trade_product
+        set view_count = view_count + #{viewCount}
+        where product_id = #{productId}
+    </update>
+
+    <update id="updateFavoriteCount">
+        update trade_product
+        set favorite_count = favorite_count + #{favoriteCount}
+        where product_id = #{productId}
+    </update>
+
+</mapper>

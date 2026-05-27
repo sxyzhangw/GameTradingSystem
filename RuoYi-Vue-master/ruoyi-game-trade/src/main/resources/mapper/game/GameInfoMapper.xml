@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.game.trade.mapper.GameInfoMapper">
+
+    <resultMap type="com.ruoyi.game.trade.domain.GameInfo" id="GameInfoResult">
+        <id     property="gameId"           column="game_id"          />
+        <result property="gameName"         column="game_name"        />
+        <result property="gameIcon"         column="game_icon"        />
+        <result property="gameDescription"  column="game_description" />
+        <result property="currencyUnit"     column="currency_unit"    />
+        <result property="exchangeRate"     column="exchange_rate"    />
+        <result property="productCategories" column="product_categories" />
+        <result property="productRarities"   column="product_rarities" />
+        <result property="sortOrder"        column="sort_order"       />
+        <result property="status"           column="status"           />
+        <result property="createBy"         column="create_by"        />
+        <result property="createTime"       column="create_time"      />
+        <result property="updateBy"         column="update_by"        />
+        <result property="updateTime"       column="update_time"      />
+    </resultMap>
+
+    <sql id="selectGameInfoVo">
+        select g.game_id, g.game_name, g.game_icon, g.game_description,
+        g.currency_unit, g.exchange_rate, g.product_categories, g.product_rarities,
+        g.sort_order, g.status, g.create_by, g.create_time,
+        g.update_by, g.update_time
+        from game_info g
+    </sql>
+
+    <select id="selectGameInfoList" parameterType="com.ruoyi.game.trade.domain.GameInfo" resultMap="GameInfoResult">
+        <include refid="selectGameInfoVo"/>
+        where g.del_flag = '0'
+        <if test="gameId != null and gameId != 0">
+            AND g.game_id = #{gameId}
+        </if>
+        <if test="gameName != null and gameName != ''">
+            AND g.game_name like concat('%', #{gameName}, '%')
+        </if>
+        <if test="status != null and status != ''">
+            AND g.status = #{status}
+        </if>
+        order by g.sort_order asc, g.create_time desc
+    </select>
+
+    <select id="selectGameInfoById" parameterType="Long" resultMap="GameInfoResult">
+        <include refid="selectGameInfoVo"/>
+        where g.game_id = #{gameId}
+    </select>
+
+    <insert id="insertGameInfo" parameterType="com.ruoyi.game.trade.domain.GameInfo" useGeneratedKeys="true" keyProperty="gameId">
+        insert into game_info
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="gameName != null and gameName != ''">game_name,</if>
+            <if test="gameIcon != null and gameIcon != ''">game_icon,</if>
+            <if test="gameDescription != null and gameDescription != ''">game_description,</if>
+            <if test="currencyUnit != null and currencyUnit != ''">currency_unit,</if>
+            <if test="exchangeRate != null">exchange_rate,</if>
+            <if test="productCategories != null">product_categories,</if>
+            <if test="productRarities != null">product_rarities,</if>
+            <if test="sortOrder != null">sort_order,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            create_time
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="gameName != null and gameName != ''">#{gameName},</if>
+            <if test="gameIcon != null and gameIcon != ''">#{gameIcon},</if>
+            <if test="gameDescription != null and gameDescription != ''">#{gameDescription},</if>
+            <if test="currencyUnit != null and currencyUnit != ''">#{currencyUnit},</if>
+            <if test="exchangeRate != null">#{exchangeRate},</if>
+            <if test="productCategories != null">#{productCategories},</if>
+            <if test="productRarities != null">#{productRarities},</if>
+            <if test="sortOrder != null">#{sortOrder},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            sysdate()
+        </trim>
+    </insert>
+
+    <update id="updateGameInfo" parameterType="com.ruoyi.game.trade.domain.GameInfo">
+        update game_info
+        <trim prefix="set" suffixOverrides=",">
+            <if test="gameName != null and gameName != ''">game_name = #{gameName},</if>
+            <if test="gameIcon != null and gameIcon != ''">game_icon = #{gameIcon},</if>
+            <if test="gameDescription != null and gameDescription != ''">game_description = #{gameDescription},</if>
+            <if test="currencyUnit != null and currencyUnit != ''">currency_unit = #{currencyUnit},</if>
+            <if test="exchangeRate != null">exchange_rate = #{exchangeRate},</if>
+            <if test="productCategories != null">product_categories = #{productCategories},</if>
+            <if test="productRarities != null">product_rarities = #{productRarities},</if>
+            <if test="sortOrder != null">sort_order = #{sortOrder},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </trim>
+        where game_id = #{gameId}
+    </update>
+
+    <delete id="deleteGameInfoById" parameterType="Long">
+        delete from game_info where game_id = #{gameId}
+    </delete>
+
+    <delete id="deleteGameInfoByIds" parameterType="Long">
+        delete from game_info where game_id in
+        <foreach item="gameId" collection="array" open="(" separator="," close=")">
+            #{gameId}
+        </foreach>
+    </delete>
+
+</mapper>
