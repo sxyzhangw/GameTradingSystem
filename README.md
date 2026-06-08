@@ -1,4 +1,4 @@
-# 🎮 游逸平台 (YouYi Platform)
+# 🎮 游易网 (YouYi Platform)
 
 <div align="center">
 
@@ -16,7 +16,7 @@
 
 ## 📖 项目简介
 
-游逸平台是一个基于 RuoYi-Vue 快速开发框架构建的**游戏皮肤交易系统**，专注于为游戏玩家提供安全、便捷的游戏虚拟物品交易服务。
+游易网是一个基于 RuoYi-Vue 快速开发框架构建的**游戏皮肤交易系统**，专注于为游戏玩家提供安全、便捷的游戏虚拟物品交易服务。
 
 系统支持 **CSGO**、**三角洲行动** 等多款热门游戏的皮肤交易，提供商品发布、在线交易、购物车、收藏、充值等完整电商功能，并集成 **AI 智能客服** 提升用户体验。
 
@@ -156,6 +156,8 @@ mysql -u root -p gamesystem < RuoYi-Vue-master/sql/quartz.sql
 
 ### 3. 修改配置
 
+> ⚠️ **安全提示**: 请勿将包含真实密码的配置文件提交到代码仓库！
+
 编辑 `ruoyi-admin/src/main/resources/application-druid.yml`：
 
 ```yaml
@@ -164,8 +166,8 @@ spring:
     druid:
       master:
         url: jdbc:mysql://localhost:3306/gamesystem?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8
-        username: root
-        password: your_password
+        username: your_database_username
+        password: your_database_password
 ```
 
 编辑 `ruoyi-admin/src/main/resources/application.yml`，配置 Redis：
@@ -175,7 +177,7 @@ spring:
   redis:
     host: localhost
     port: 6379
-    password: your_redis_password
+    password: your_redis_password  # 如无密码可删除此行
 ```
 
 如需使用 AI 客服功能，配置通义千问 API Key：
@@ -183,7 +185,7 @@ spring:
 ```yaml
 # 在 application.yml 中添加
 dashscope:
-  api-key: your_dashscope_api_key
+  api-key: your_dashscope_api_key  # 请从阿里云控制台获取
 ```
 
 ### 4. 启动后端
@@ -223,7 +225,7 @@ npm run dev
 - **API 文档**: http://localhost:8080/swagger-ui.html
 - **管理后台**: http://localhost:8080/admin
   - 默认账号: `admin`
-  - 默认密码: `admin123`
+  - 默认密码: `admin123`（首次登录后请立即修改）
 
 ---
 
@@ -452,7 +454,7 @@ addGame({
 
 -  Email: [你的邮箱]
 -  Issues: [提交 Issue](https://gitee.com/sxyz-zsx/youyi-platform/issues)
-- 💬 交流群: [加入交流群]
+- 💬 交流群: 请联系作者获取
 
 ---
 
